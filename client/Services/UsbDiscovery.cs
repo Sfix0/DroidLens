@@ -29,7 +29,10 @@ public sealed class UsbDiscovery : IDisposable
     private const string LoopbackHost = "127.0.0.1";
 
     private readonly AdbClient _adb = new();
+    private readonly object _lifecycleLock = new();
     private System.Threading.Timer? _pollTimer;
+    private int _startGeneration;
+    private bool _isActive;
     private bool _disposed;
 
     private string? _activeSerial;   // serial of the device we've currently forwarded
@@ -39,14 +42,46 @@ public sealed class UsbDiscovery : IDisposable
 
     public void Start()
     {
+        int generation;
+        lock (_lifecycleLock)
+        {
+            if (_disposed || _isActive)
+                return;
+
+            _isActive = true;
+            generation = ++_startGeneration;
+        }
+
+        // StartServer() spawns adb.exe and blocks until the daemon is ready
+        // (several seconds on a cold OS start). Keep it off the UI thread so
+        // the window appears immediately while USB discovery warms up.
+        _ = Task.Run(() => StartInBackground(generation));
+    }
+
+    private void StartInBackground(int generation)
+    {
         if (!TryEnsureServerStarted())
         {
+            lock (_lifecycleLock)
+            {
+                if (_disposed || !_isActive || generation != _startGeneration)
+                    return;
+
+                _isActive = false;
+            }
+
             // adb.exe missing or failed to launch — USB discovery simply stays inactive
             try { ServerStartFailed?.Invoke(); } catch { }
             return;
         }
 
-        _pollTimer = new System.Threading.Timer(_ => Poll(), null, 0, 2000);
+        lock (_lifecycleLock)
+        {
+            if (_disposed || !_isActive || generation != _startGeneration)
+                return;
+
+            _pollTimer = new System.Threading.Timer(_ => Poll(), null, 0, 2000);
+        }
     }
 
     /// <summary>
@@ -60,8 +95,13 @@ public sealed class UsbDiscovery : IDisposable
     /// </summary>
     public void Stop()
     {
-        _pollTimer?.Dispose();
-        _pollTimer = null;
+        lock (_lifecycleLock)
+        {
+            _isActive = false;
+            _startGeneration++;
+            _pollTimer?.Dispose();
+            _pollTimer = null;
+        }
     }
 
     /// <summary>

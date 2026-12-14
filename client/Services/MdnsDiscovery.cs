@@ -60,42 +60,48 @@ public sealed class MdnsDiscovery : IDisposable
     /// <summary>Starts listening for mDNS announcements. Safe to call multiple times.</summary>
     public void Start()
     {
-        if (_discovery is not null) return; // already running
+        lock (_lock)
+        {
+            if (_disposed || _discovery is not null) return; // already running
 
-        _mcast = new MulticastService();
-        _discovery = new ServiceDiscovery(_mcast);
+            _mcast = new MulticastService();
+            _discovery = new ServiceDiscovery(_mcast);
 
-        _discovery.ServiceInstanceDiscovered += OnServiceInstanceDiscovered;
-        _discovery.ServiceInstanceShutdown   += OnServiceInstanceShutdown;
+            _discovery.ServiceInstanceDiscovered += OnServiceInstanceDiscovered;
+            _discovery.ServiceInstanceShutdown   += OnServiceInstanceShutdown;
 
-        _mcast.Start();
-        _discovery.QueryServiceInstances(ServiceType);
+            _mcast.Start();
+            _discovery.QueryServiceInstances(ServiceType);
 
-        _requeryTimer = new System.Threading.Timer(
-            _ =>
-            {
-                _discovery?.QueryServiceInstances(ServiceType);
-                RequeryStarted?.Invoke();
-            },
-            null, RequeryInterval, RequeryInterval);
+            _requeryTimer = new System.Threading.Timer(
+                _ =>
+                {
+                    _discovery?.QueryServiceInstances(ServiceType);
+                    RequeryStarted?.Invoke();
+                },
+                null, RequeryInterval, RequeryInterval);
+        }
     }
 
     /// <summary>Stops listening. Call when a device is connected and discovery is no longer needed.</summary>
     public void Stop()
     {
-        if (_discovery is null) return;
+        lock (_lock)
+        {
+            if (_discovery is null) return;
 
-        _requeryTimer?.Dispose();
-        _requeryTimer = null;
+            _requeryTimer?.Dispose();
+            _requeryTimer = null;
 
-        _discovery.ServiceInstanceDiscovered -= OnServiceInstanceDiscovered;
-        _discovery.ServiceInstanceShutdown   -= OnServiceInstanceShutdown;
-        _discovery.Dispose();
-        _discovery = null;
+            _discovery.ServiceInstanceDiscovered -= OnServiceInstanceDiscovered;
+            _discovery.ServiceInstanceShutdown   -= OnServiceInstanceShutdown;
+            _discovery.Dispose();
+            _discovery = null;
 
-        _mcast?.Stop();
-        _mcast?.Dispose();
-        _mcast = null;
+            _mcast?.Stop();
+            _mcast?.Dispose();
+            _mcast = null;
+        }
     }
 
     /// <summary>
@@ -107,8 +113,12 @@ public sealed class MdnsDiscovery : IDisposable
     /// </summary>
     public void Refresh()
     {
-        if (_discovery is null) Start();
-        _discovery?.QueryServiceInstances(ServiceType);
+        lock (_lock)
+        {
+            if (_disposed) return;
+            if (_discovery is null) Start();
+            _discovery?.QueryServiceInstances(ServiceType);
+        }
 
         // No actual sweep to wait for — signal "done" shortly after so the
         // UI's spin animation doesn't run forever. Responses that arrive

@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -101,6 +102,11 @@ public partial class MainWindow : Window
         Closing += MainWindow_Closing;
         Opened += MainWindow_Opened;
 
+        // Cloak the HWND before Show() so Windows DWM does not display an empty
+        // transparent frame while ANGLE/Skia renders the very first frame.
+        if (!Design.IsDesignMode)
+            SetWindowCloaked(true);
+
         // Scrollbar accent + Help nav highlight follow the stream state (indigo at
         // idle, amber while streaming) via the app-wide "ScrollbarAccentBrush" /
         // "HelpNavAccentBrush"+"HelpNavAccentSoftBrush" resources that ScrollBars.axaml
@@ -178,22 +184,65 @@ public partial class MainWindow : Window
 
         Dispatcher.UIThread.Post(() =>
         {
-            Opacity = 1;
-
             void OnFirstLayout(object? s, EventArgs args)
             {
-                if (!SidebarControl.TryPlayEntranceCascade())
+                if (SidebarControl.ConnectionCard.Bounds.Height <= 0)
                     return; // cards not actually measured/arranged yet — keep waiting
 
                 LayoutUpdated -= OnFirstLayout;
+
+                // Wait two animation frames so the GPU/DirectComposition surface
+                // has presented the initial frame (with .enter cards hidden), then
+                // uncloak the window and start the staggered cascade immediately.
+                RequestAnimationFrame(_ => RequestAnimationFrame(__ =>
+                {
+                    SetWindowCloaked(false);
+                    SidebarControl.TryPlayEntranceCascade();
+                    PreviewAreaControl.PlayEntranceAnimation();
+                }));
             }
             LayoutUpdated += OnFirstLayout;
+
+            // Safety net: never leave the window cloaked if layout/animation-frame
+            // callbacks don't fire as expected.
+            _ = Task.Delay(400).ContinueWith(_ =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    SetWindowCloaked(false);
+                    SidebarControl.TryPlayEntranceCascade();
+                    PreviewAreaControl.PlayEntranceAnimation();
+                }));
 
             // Belt-and-braces: in case LayoutUpdated never fires again (e.g. the cards
             // were already measured before we attached, so no further layout pass is
             // pending), also check once immediately.
             OnFirstLayout(null, EventArgs.Empty);
         }, DispatcherPriority.Background);
+    }
+
+    private const int DWMWA_CLOAK = 13;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private bool _isUncloaked;
+
+    private void SetWindowCloaked(bool cloaked)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        if (!cloaked && _isUncloaked) return;
+        try
+        {
+            var handle = TryGetPlatformHandle()?.Handle;
+            if (handle is null || handle == IntPtr.Zero) return;
+            int value = cloaked ? 1 : 0;
+            DwmSetWindowAttribute(handle.Value, DWMWA_CLOAK, ref value, sizeof(int));
+            _isUncloaked = !cloaked;
+        }
+        catch
+        {
+            _isUncloaked = !cloaked;
+        }
     }
 
     // Retries ToggleVirtualCamera() a few times with short delays if the first
@@ -218,7 +267,7 @@ public partial class MainWindow : Window
             // Silent: this is a background auto-attempt at startup, not an
             // explicit user action — a banner here would greet every user whose
             // driver isn't registered. The manual toggle still notifies.
-            if (_vm.ToggleVirtualCamera(showNotice: false))
+            if (await _vm.TryStartVirtualCameraAsync())
                 return; // success
         }
     }

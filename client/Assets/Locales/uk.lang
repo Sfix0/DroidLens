@@ -71,6 +71,7 @@ label.no_signal = Тут зʼявиться прев'ю
 label.no_signal_hint = Почніть трансляцію, щоб побачити її наживо
 label.virtual_camera = Віртуальна камера
 label.hide_preview = Приховати прев'ю
+label.blur_stream = Розмити трансляцію
 label.show_preview = Показати прев'ю
 label.preview_paused = Рендер прев'ю призупинено
 label.preview_paused_hint = Віртуальна камера продовжує працювати як зазвичай
@@ -130,6 +131,16 @@ about.core_ffmpeg_desc = Декодування H.264, H.265 та MJPEG у ре�
 about.core_softcam_desc = Реєструє DroidLens як віртуальну веб-камеру.
 about.core_adb_desc = Швидке USB-підключення з малою затримкою.
 about.core_adb_link_label = developer.android.com
+about.nav.overview = Огляд
+about.nav.components = Компоненти
+about.nav.licenses = Ліцензії
+about.stack = Інтерфейс
+about.license = Ліцензія
+about.lic_sdcb_ffmpeg = .NET-обгортка для декодування відеопотоку через FFmpeg
+about.lic_directshow = Базові класи фільтрів Windows DirectShow
+about.lic_mdns = Автоматичне виявлення пристроїв у Wi-Fi мережі (mDNS)
+about.lic_avalonia = Кросплатформний UI-фреймворк для .NET
+about.lic_material_icons = Векторні іконки інтерфейсу для Avalonia
 
 # ─── Довідка: навігація (пункти лівої панелі) ───
 help.nav.start = Початок роботи

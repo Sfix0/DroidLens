@@ -18,6 +18,32 @@
                           Background="Transparent"
                           PointerEntered="PreviewSurface_PointerEntered"
                           PointerExited="PreviewSurface_PointerExited">
+                        <!-- Slow drifting radial glow in Idle state behind NoSignalPanel;
+                             hidden once streaming starts. -->
+                        <Border x:Name="IdleGlowOverlay"
+                                Width="460" Height="320"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                IsHitTestVisible="False"
+                                Opacity="1">
+                            <Border.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                    <TranslateTransform X="-70" Y="-25"/>
+                                </TransformGroup>
+                            </Border.RenderTransform>
+                            <Border.Background>
+                                <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+                                    <GradientStop Color="#33818CF8" Offset="0"/>
+                                    <GradientStop Color="#00818CF8" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Border.Background>
+                            <Border.Transitions>
+                                <Transitions>
+                                    <DoubleTransition Property="Opacity" Duration="0:0:0.5" Easing="CubicEaseOut"/>
+                                </Transitions>
+                            </Border.Transitions>
+                        </Border>
+
                         <!-- Ambient light fill — YouTube "Ambient Mode"-style effect for the
                              thin letterbox bars left by VideoImage's Stretch="Uniform" on
                              portrait streams. Unlike a live blurred video copy (tried first,
@@ -80,6 +106,7 @@
                         <Image x:Name="ColdStartBlurOverlay"
                                Source="{Binding #VideoImage.Source}"
                                Stretch="Uniform"
+                               Margin="-24"
                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                IsHitTestVisible="False"
                                IsVisible="False"
@@ -127,7 +154,8 @@
                                 Classes="preview-state-card"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                             <StackPanel Spacing="14" HorizontalAlignment="Center">
-                                <Border Width="52" Height="52"
+                                <Border Classes="preview-state-icon"
+                                        Width="52" Height="52"
                                         CornerRadius="16"
                                         Background="#14FFFFFF"
                                         BorderBrush="#1FFFFFFF" BorderThickness="1"
@@ -162,7 +190,8 @@
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                 IsVisible="False" IsHitTestVisible="False">
                             <StackPanel Spacing="14" HorizontalAlignment="Center">
-                                <Border Width="52" Height="52"
+                                <Border Classes="preview-state-icon"
+                                        Width="52" Height="52"
                                         CornerRadius="16"
                                         Background="{DynamicResource AccentAmberSoftBrush}"
                                         BorderBrush="#33FBBF24" BorderThickness="1"
@@ -251,6 +280,35 @@
                                         </Transitions>
                                     </Button.Transitions>
                                     <materialIcons:MaterialIcon x:Name="PausePreviewIcon" Kind="VideoOff"
+                                                                 Classes="wobble" RenderTransformOrigin="50%,50%">
+                                        <materialIcons:MaterialIcon.RenderTransform>
+                                            <TransformGroup>
+                                                <RotateTransform Angle="0"/>
+                                                <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                            </TransformGroup>
+                                        </materialIcons:MaterialIcon.RenderTransform>
+                                    </materialIcons:MaterialIcon>
+                                </Button>
+                                <Rectangle Width="1" Height="24" Fill="#26FFFFFF"
+                                           VerticalAlignment="Center"/>
+                                <Button x:Name="BlurStreamButton"
+                                        Classes="preview-pill icon-only"
+                                        Classes.active="{Binding IsStreamBlurred}"
+                                        Click="BlurStreamButton_Click"
+                                        PointerEntered="PillBtn_PointerEntered"
+                                        PointerExited="PillBtn_PointerExited"
+                                        RenderTransformOrigin="50%,50%"
+                                        ToolTip.Tip="{Binding Loc[label.blur_stream]}">
+                                    <Button.RenderTransform>
+                                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                    </Button.RenderTransform>
+                                    <Button.Transitions>
+                                        <Transitions>
+                                            <DoubleTransition Property="(ScaleTransform.ScaleX)" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                                            <DoubleTransition Property="(ScaleTransform.ScaleY)" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                                        </Transitions>
+                                    </Button.Transitions>
+                                    <materialIcons:MaterialIcon x:Name="BlurStreamIcon" Kind="Blur"
                                                                  Classes="wobble" RenderTransformOrigin="50%,50%">
                                         <materialIcons:MaterialIcon.RenderTransform>
                                             <TransformGroup>
@@ -355,7 +413,7 @@
                                 </Border>
                                 <StackPanel VerticalAlignment="Center" Spacing="1">
                                     <TextBlock Classes="metric-title" Text="{Binding Loc[label.fps]}"/>
-                                    <TextBlock x:Name="FpsLabel" Classes="metric-val value-anim" Text="0"/>
+                                    <TextBlock x:Name="FpsLabel" Classes="metric-val value-anim" Text="—"/>
                                 </StackPanel>
                             </StackPanel>
 

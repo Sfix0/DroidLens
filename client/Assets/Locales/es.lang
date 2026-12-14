@@ -1,0 +1,255 @@
+# ─── App ───
+app.title = DroidLens
+
+# ─── Language names (endonym, own .lang only) ───
+lang.name = Español
+
+# ─── Buttons ───
+btn.connect = Conectar
+btn.connecting = Conectando…
+btn.disconnect = Desconectar
+btn.scan = Escanear red
+btn.scanning = Escaneando…
+btn.start = Iniciar transmisión
+btn.starting = Iniciando…
+btn.stop = Detener transmisión
+btn.flip = Voltear cámara
+btn.blackscreen = Pantalla negra
+btn.flashlight = Linterna
+btn.rotate = Rotar
+btn.manual_connect = Conectar manualmente
+btn.autoconnect = Conectar automáticamente al detectar
+
+# ─── Tabs (connection screen) ───
+tab.auto_discovery = Descubrimiento automático
+tab.manual_ip = Manual
+
+# ─── Labels: connection state ───
+label.notconnected = Sin conexión
+label.connected = Conectado
+label.disconnected = Desconectado
+label.unstable = inestable
+label.no_devices = No se encontraron dispositivos
+
+# ─── Labels: stream / session info ───
+label.camera = Cámara
+label.quality = Calidad
+label.codec = Códec
+label.display = Pantalla
+label.session = Sesión
+label.live_controls = Controles en vivo
+label.client = Cliente
+label.stream = Transmisión
+label.fps = FPS
+label.fps_cap_hint = El renderizado de la vista previa está limitado a la mitad de fotogramas — la transmisión no se ve afectada
+label.status = Estado
+label.rtt = RTT
+label.latency = Decodificación
+label.resolution = Resolución
+
+# ─── Labels: device status ───
+label.battery = Batería
+label.charging = Cargando
+label.temp = Temp
+label.wifi = Wi-Fi
+label.network_ip = IP de red
+
+# ─── Labels: camera / orientation ───
+label.front = Frontal
+label.back = Trasera
+label.landscape = Horizontal
+label.reverse_landscape = Horizontal (invertido)
+label.portrait = Vertical
+
+# ─── Labels: stream status badges ───
+label.live = EN VIVO
+label.idle = INACTIVO
+label.stale = SIN RESPUESTA
+
+# ─── Labels: preview / virtual camera ───
+label.no_signal = La vista previa aparecerá aquí
+label.no_signal_hint = Inicia una transmisión para verla en vivo
+label.virtual_camera = Cámara virtual
+label.hide_preview = Ocultar vista previa
+label.blur_stream = Desenfocar transmisión
+label.show_preview = Mostrar vista previa
+label.preview_paused = Vista previa en pausa
+label.preview_paused_hint = La cámara virtual sigue transmitiendo con normalidad
+label.screenshot = Captura
+label.win11_required = Controlador no registrado (regsvr32)
+
+# ─── Quality levels ───
+quality.low = Baja
+quality.medium = Media
+quality.high = Alta
+
+# ─── Settings: quick-access (tray popup etc.) ───
+settings.language = Idioma
+settings.host = Dirección IP
+settings.theme = Tema
+settings.ui_scale = Escala de interfaz
+settings.ui_scale_hint = Escala todos los elementos de la interfaz proporcionalmente al tamaño de la ventana
+scale.compact_xs = 75% (Compacto XS)
+scale.compact = 85% (Compacto)
+scale.default = 100% (Predeterminado)
+scale.large = 115% (Grande)
+scale.large_xl = 125% (Grande XL)
+settings.limit_preview_fps = Limitar FPS de vista previa
+settings.limit_preview_fps_hint = Renderiza la vista previa a menor tasa de fotogramas para ahorrar CPU — no afecta la transmisión del teléfono ni la cámara virtual
+settings.ambient_fill = Relleno ambiental
+settings.ambient_fill_hint = Rellena las barras negras alrededor de la transmisión con un brillo suave tomado del video, en lugar de negro plano
+theme.dark = Oscuro
+theme.light = Claro
+
+# ─── Settings: settings window ───
+settings.title = Configuración
+settings.section_interface = Interfaz
+settings.section_stream_behavior = Comportamiento de transmisión
+settings.section_about = Acerca de
+settings.stop_on_disconnect = Detener transmisión al desconectar
+settings.stop_on_disconnect_hint = Envía un comando de detención al teléfono antes de desconectar
+settings.stop_on_app_close = Detener transmisión al cerrar
+settings.stop_on_app_close_hint = Envía un comando de detención al teléfono al cerrar DroidLens
+settings.screenshot_path = Carpeta de capturas
+settings.screenshot_path_hint = Todas las capturas de cámara se guardarán en la carpeta especificada
+settings.screenshot_path_reset = Restablecer predeterminada
+settings.copy_path = Copiar ruta
+settings.browse = Examinar…
+settings.open_folder = Abrir carpeta
+
+# ─── About: about panel ───
+about.title = Acerca de la aplicación
+about.tab_about = Acerca de
+about.tab_help = Ayuda
+about.section_app = Acerca de la aplicación
+about.tagline = Una aplicación de cámara web virtual gratuita, de código abierto y sin anuncios.
+about.view_on_github = Ver en GitHub
+about.developer = Desarrollado por:
+about.section_licenses = Bibliotecas de terceros y licencias
+about.section_core = Componentes principales
+about.core_ffmpeg_desc = Decodificación H.264/H.265/MJPEG en tiempo real.
+about.core_softcam_desc = Registra DroidLens como cámara web virtual.
+about.core_adb_desc = Transmisión por USB rápida y de baja latencia.
+about.core_adb_link_label = developer.android.com
+about.nav.overview = Resumen
+about.nav.components = Componentes
+about.nav.licenses = Licencias
+about.stack = Interfaz
+about.license = Licencia
+about.lic_sdcb_ffmpeg = Envoltorio .NET para decodificación de video FFmpeg
+about.lic_directshow = Clases base de filtros DirectShow para Windows
+about.lic_mdns = Descubrimiento automático de dispositivos Wi-Fi (mDNS)
+about.lic_avalonia = Framework de interfaz multiplataforma para .NET
+about.lic_material_icons = Iconos vectoriales de interfaz para Avalonia
+
+# ─── Help: nav (left sidebar section labels) ───
+help.nav.start = Primeros pasos
+help.nav.settings = Ajustes de transmisión
+help.nav.quality = Calidad de video
+help.nav.controls = Controles en vivo
+help.nav.preview = Vista previa y captura
+help.nav.vcam = Cámara virtual
+help.nav.tray = Modo compacto
+
+# ─── Help: Getting started ───
+help.start.title = Primeros pasos
+help.start.step1_title = 1. Instala la aplicación en Android
+help.start.step1_body = Descarga la aplicación DroidLens desde la página de lanzamientos de GitHub e instálala en tu teléfono.
+help.start.download_app = Descargar app de Android
+help.start.step2_title = 2. Abre la aplicación en tu teléfono
+help.start.step2_body = Mantén DroidLens abierto en primer plano en tu teléfono. Verás tu dirección IP y una insignia en la parte superior.
+help.start.step3_title = 3. Conecta por USB o Wi-Fi
+help.start.step3_body = DroidLens encuentra tu teléfono automáticamente y lo muestra abajo. Elige un dispositivo y pulsa Iniciar transmisión — la transmisión solo comienza cuando la inicias, no automáticamente. Tanto USB como Wi-Fi funcionan igual.
+help.start.connection_hint = El icono junto al dispositivo indica el tipo de conexión — icono USB para USB, icono Wi-Fi para Wi-Fi. ¿No aparece? Para USB asegúrate de tener activa la depuración USB (ver abajo); para Wi-Fi, que ambos dispositivos estén en la misma red.
+help.start.lock_hint = Atención: bloquear la pantalla del teléfono interrumpe la conexión. DroidLens mantiene la pantalla activa automáticamente mientras haya una transmisión en curso, así que no debería ocurrir solo — simplemente no la bloquees manualmente.
+help.start.usb_debug_title = Cómo activar la depuración USB
+help.start.usb_debug_intro = Solo es necesario para USB. Para Wi-Fi puedes omitir este paso.
+help.start.usb_debug_step1 = En tu teléfono abre Ajustes → Acerca del teléfono → toca Número de compilación 7 veces hasta ver “Ya eres desarrollador”.
+help.start.usb_debug_step2 = Vuelve a Ajustes → Sistema → Opciones de desarrollador (en algunos teléfonos: Ajustes → Opciones de desarrollador) → activa Depuración USB.
+help.start.usb_debug_step3 = Conecta el teléfono por USB y acepta el aviso “¿Permitir depuración USB?” en el teléfono (marca “Permitir siempre desde esta computadora”).
+help.start.usb_debug_hint2 = Si el dispositivo no aparece, revisa el cable o prueba desactivar y volver a activar la depuración USB en el dispositivo.
+help.start.badge_hint = La insignia índigo con tu IP significa en espera. Cambia a verde con un icono de enlace cuando este PC se conecta — por USB muestra la misma insignia verde con “USB conectado”.
+help.start.autoconnect_hint = Conectar automáticamente (↻) recuerda este dispositivo y se conecta solo la próxima vez que aparezca. Puedes activarlo en la fila del dispositivo conectado.
+
+# ─── Help: Stream settings ───
+help.settings.title = Ajustes de transmisión
+help.settings.body = La calidad y el códec pueden cambiarse **en cualquier momento**, incluso durante la transmisión.
+help.settings.resolution_label = La resolución solo puede cambiarse **antes** de iniciar la transmisión.\nQueda bloqueada cuando la transmisión está activa.
+help.settings.start_button_hint = El botón de inicio se vuelve **amarillo** cuando la transmisión está activa,\ny también funciona como botón de detención.
+help.settings.resolution_hint = La cámara virtual permite que otras aplicaciones (Zoom, OBS, Discord) usen tu teléfono como una **cámara web normal**.
+
+# ─── Help: Live controls ───
+help.controls.title = Controles en vivo
+help.controls.body = Estos cuatro botones envían comandos directamente a tu teléfono, así que funcionan incluso si no está a tu alcance.
+help.controls.active_hint = El resaltado ámbar indica que la función está activa — aquí la linterna está encendida. Toca de nuevo para apagarla.
+help.controls.flip = Voltear cámara — alterna entre la cámara frontal y la trasera.
+help.controls.rotate = Rotar — solo disponible en orientación horizontal (normal o invertida).
+help.controls.preview = Ocultar vista previa — apaga la pantalla del teléfono durante la transmisión para ahorrar batería.
+help.controls.flashlight = Linterna — ilumina la pantalla en la cámara frontal o enciende el flash en la cámara trasera.
+
+# ─── Help: Video quality ───
+help.quality.title = Calidad de video
+help.quality.body = Elige el equilibrio entre nitidez, fluidez y uso de CPU. La calidad y el códec se pueden cambiar en vivo — la resolución solo antes de empezar.
+help.quality.codec_title = Códec
+help.quality.codec_list = - `H.264` — mejor compatibilidad. Funciona en todas partes, menor uso de CPU en el PC.\n- `H.265` — mayor nitidez al mismo bitrate, pero requiere más CPU para decodificar.\n- `MJPEG` — alternativa cuando los codificadores por hardware están ocupados. Mayor tráfico, sin compresión entre fotogramas.
+help.quality.quality_title = Calidad
+help.quality.quality_list = - Baja — menos tráfico, imagen más suave. Útil para Wi-Fi lento.\n- Media — equilibrada. Recomendada para la mayoría de los teléfonos.\n- Alta — máximo detalle. Requiere Wi-Fi estable o USB.
+help.quality.resolution_title = Resolución
+help.quality.resolution_list = - SD · ≈4:3 — 640×480 — casi cuadrada, la más ligera para Wi-Fi/CPU.\n- HD · 16:9 — 1280×720 — equilibrada, predeterminada.\n- Full HD · 16:9 — 1920×1080 — máxima nitidez, requiere Wi-Fi estable o USB.
+help.quality.variability_title = Los FPS y la resolución reales pueden variar
+help.quality.variability_body = La cámara del teléfono controla la tasa real de fotogramas. Con poca luz, en teléfonos antiguos o si el dispositivo se calienta, puede bajar los FPS o reducir la resolución automáticamente — esto no es un error. Lo que ves en la vista previa es lo que el teléfono envía realmente.
+
+# ─── Help: Preview & capture ───
+help.preview.title = Vista previa y captura
+help.preview.body = La vista previa en tu PC es solo un visor — pausarla nunca detiene la transmisión ni la cámara virtual.
+help.preview.screenshot_title = Captura de pantalla
+help.preview.screenshot_body = Pasa el cursor sobre la vista previa para mostrar la barra inferior y haz clic en el botón de cámara resaltado. Guarda un PNG en `Pictures\DroidLens` — cambia la carpeta en Configuración → Carpeta de capturas. Un destello confirma la captura. Deshabilitado mientras la vista previa está en pausa.
+help.preview.paused_title = Vista previa en pausa
+help.preview.paused_body = Pausa el renderizado solo en este PC — el teléfono sigue transmitiendo y VCam sigue enviando video. La vista previa se detiene y muestra un aviso ámbar centrado. Haz clic en el mismo botón para reanudar.
+help.preview.footnote = No lo confundas con Pantalla negra (botón de ojo en Controles en vivo) — ese apaga la pantalla del teléfono para ahorrar batería, no la vista previa del PC.
+help.preview.metrics_title = Métricas bajo la vista previa
+help.preview.metrics_body = FPS — tasa de renderizado de vista previa (insignia ½ cuando Limitar FPS está activo). RTT — latencia de ida y vuelta al teléfono en ms. Decodificación — tiempo para decodificar un fotograma (— para MJPEG). Resolución — tamaño actual del flujo (p. ej. 1280×720).
+
+# ─── Help: Virtual camera ───
+help.vcam.title = Cámara virtual
+help.vcam.body = Expone tu teléfono como una cámara web normal para que Zoom, OBS, Discord, Chrome y cualquier otra aplicación puedan usarla.
+help.vcam.how_title = Cómo seleccionarla
+help.vcam.how_body = Cuando una aplicación pida una cámara, elige `DirectShow Softcam`. Si no aparece, reinicia la aplicación después de iniciar la transmisión.
+help.vcam.win11_hint = Requiere Windows 11 — el filtro DirectShow no se registra en Windows 10.
+help.vcam.state_title = Estados (interruptor)
+help.vcam.state_off = Apagado — cámara virtual desactivada.
+help.vcam.state_indigo = Encendido (índigo) — VCam activa, aún sin transmisión. Lista para que las apps se conecten.
+help.vcam.state_amber = Encendido (ámbar) — VCam activa y transmitiendo. Las apps reciben video en vivo.
+help.vcam.tip = Consejo: algunas apps guardan en caché la lista de cámaras. Si Softcam no aparece, cierra y vuelve a abrir el selector de cámara.
+
+# ─── Help: Compact mode ───
+help.tray.title = Modo compacto
+help.tray.body = Minimiza la ventana y DroidLens se reduce a una pequeña tarjeta flotante con los mismos controles en vivo y un botón de detención, para vigilar la transmisión sin tener la ventana completa abierta.
+help.tray.minimize_hint = El botón ▼ en la barra de título (junto a Minimizar/Cerrar) envía DroidLens a la bandeja — la transmisión y VCam siguen activas. Haz clic en el icono de la bandeja para abrir esta tarjeta o usa el menú de la bandeja para restaurar la ventana.
+help.tray.side_live = EN VIVO/INACTIVO — estado de la transmisión. ↗ expande a la ventana completa.
+help.tray.side_vcam = VCam — ámbar cuando está en vivo, índigo cuando está inactiva.
+help.tray.side_commands = 4 comandos rápidos — sincronizados con la barra lateral.
+help.tray.side_stream = Iniciar/Detener — igual que en la barra lateral, deshabilitado sin dispositivo.
+
+# ─── Notices (top-right banner) ───
+notice.dismiss = Cerrar
+notice.connect_failed = No se pudo conectar con el dispositivo
+notice.connection_lost = Conexión perdida
+notice.unstable = Conexión inestable
+notice.stream_start_failed = No se pudo iniciar la transmisión
+notice.stream_stop_failed = No se pudo detener la transmisión correctamente
+notice.vcam_not_installed = El controlador de cámara virtual no está registrado
+notice.vcam_failed = No se pudo iniciar la cámara virtual
+notice.decoder_failed = Falló la decodificación por hardware para este códec
+notice.screenshot_failed = No se pudo guardar la captura
+notice.usb_failed = ADB no disponible — la detección por USB está desactivada
+
+# ─── Window ───
+window.minimize = Minimizar
+window.close = Cerrar
+
+# ─── Tray ───
+tray.show = Mostrar DroidLens
+tray.exit = Salir
+tray.expand = Expandir ventana
+tray.minimize = Minimizar a la bandeja

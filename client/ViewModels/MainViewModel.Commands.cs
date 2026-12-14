@@ -231,6 +231,21 @@ public partial class MainViewModel
         return IsVCamActive;
     }
 
+    /// <summary>
+    /// Attempts to start the virtual camera on a background thread without
+    /// blocking the UI thread (softcam's scCreateCamera + retries can sleep).
+    /// </summary>
+    public async Task<bool> TryStartVirtualCameraAsync()
+    {
+        if (IsVCamActive) return true;
+        if (!VirtualCameraInstaller.IsInstalled()) return false;
+
+        bool started = await Task.Run(() => VCam.Start());
+        if (started)
+            IsVCamActive = true;
+        return started;
+    }
+
     public async Task ConnectAsync(bool silent = false)
     {
         // Any explicit connection attempt (button click, tapping a discovered
@@ -442,10 +457,16 @@ public partial class MainViewModel
         IsBlackScreen  = s.BlackScreen;
 
         if (Enum.TryParse<StreamQuality>(s.Quality, out var q) && q != CurrentQuality)
+        {
             CurrentQuality = q;
+            Settings.UpdateQuality(q.ToString());
+        }
 
         if (Enum.TryParse<StreamResolution>(s.Resolution, out var res) && res != CurrentResolution)
+        {
             CurrentResolution = res;
+            Settings.UpdateResolution(res.ToString());
+        }
 
         // Only switch video pipeline locally — do not send command back to Android
         if (Enum.TryParse<VideoCodec>(s.Codec, out var codec) && codec != CurrentCodec)

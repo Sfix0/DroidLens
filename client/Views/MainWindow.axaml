@@ -17,24 +17,7 @@
         ExtendClientAreaTitleBarHeightHint="-1"
         TransparencyLevelHint="None"
         Background="{DynamicResource BgBaseBrush}"
-        FontFamily="Inter,Segoe UI,sans-serif"
-        Opacity="0">
-        <!-- Starts fully transparent — MainWindow.axaml.cs (MainWindow_Opened) fades
-             the whole window in and only THEN kicks off the sidebar cards' cascade.
-             Without this, the OS can present the window's first real frame well
-             before our Opened handler even runs (undecorated windows don't have a
-             clean single "now it's visible" moment the way decorated ones do), so
-             by the time we flip "shown" on the cards the user has already been
-             looking at the fully-laid-out (just transparent-card) UI for a while —
-             the fade/slide then reads as happening "at the same time" as the window
-             appearing instead of as a distinct, visible entrance. Hiding everything
-             behind Window.Opacity until we're ready guarantees there is nothing to
-             see before the fade-in we control starts. -->
-        <Window.Transitions>
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut"/>
-            </Transitions>
-        </Window.Transitions>
+        FontFamily="Inter,Segoe UI,sans-serif">
 
     <!-- All shared styles (buttons, cards, typography, controls, animations) now live in
          App.axaml -> Styles/*.axaml and apply globally. This file only holds layout/markup. -->

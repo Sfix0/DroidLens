@@ -71,6 +71,7 @@ label.no_signal = Preview will appear here
 label.no_signal_hint = Start a stream to see it live
 label.virtual_camera = Virtual camera
 label.hide_preview = Hide preview
+label.blur_stream = Blur stream
 label.show_preview = Show preview
 label.preview_paused = Preview rendering paused
 label.preview_paused_hint = Virtual camera keeps streaming normally
@@ -130,6 +131,16 @@ about.core_ffmpeg_desc = Real-time H.264/H.265/MJPEG decoding.
 about.core_softcam_desc = Registers DroidLens as a virtual webcam.
 about.core_adb_desc = Fast, low-latency USB streaming.
 about.core_adb_link_label = developer.android.com
+about.nav.overview = Overview
+about.nav.components = Components
+about.nav.licenses = Licenses
+about.stack = UI Framework
+about.license = License
+about.lic_sdcb_ffmpeg = .NET wrapper for real-time FFmpeg video decoding
+about.lic_directshow = Windows DirectShow base filter classes
+about.lic_mdns = Automatic Wi-Fi device discovery via mDNS
+about.lic_avalonia = Cross-platform .NET UI framework
+about.lic_material_icons = Vector UI icon pack for Avalonia
 
 # ─── Help: nav (left sidebar section labels) ───
 help.nav.start = Getting started

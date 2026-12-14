@@ -501,4 +501,26 @@
         <Setter Property="Opacity" Value="0"/>
     </Style>
 
+    <!-- Slow drifting indigo aura behind the preview Idle placeholder
+         (12s alternate drift, matching the demo's @keyframes drift). -->
+    <Style Selector="Border.idle-aura">
+        <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+        <Style.Animations>
+            <Animation Duration="0:0:12" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="QuadraticEaseInOut">
+                <KeyFrame Cue="0%">
+                    <Setter Property="TranslateTransform.X" Value="-70"/>
+                    <Setter Property="TranslateTransform.Y" Value="-25"/>
+                    <Setter Property="ScaleTransform.ScaleX" Value="1"/>
+                    <Setter Property="ScaleTransform.ScaleY" Value="1"/>
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="TranslateTransform.X" Value="70"/>
+                    <Setter Property="TranslateTransform.Y" Value="30"/>
+                    <Setter Property="ScaleTransform.ScaleX" Value="1.15"/>
+                    <Setter Property="ScaleTransform.ScaleY" Value="1.15"/>
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
 </Styles>

@@ -64,14 +64,6 @@ public partial class MainViewModel : INotifyPropertyChanged, IDisposable
     // ── Constructor ────────────────────────────────────────────────────────────
     public MainViewModel()
     {
-        // TEMP DIAGNOSTIC — remove once the freeze source is confirmed.
-        // Field initializers above (Settings, Loc, _mdns, _usb, _cmd, _video,
-        // _h264Decoder, _h265Decoder, VCam — all "= new()") already ran by the
-        // time this line executes, since C# runs field initializers before the
-        // constructor body. So sw0 here only times the constructor BODY, not
-        // those. If the freeze is bigger than what sw1/sw2 below report, it
-        // happened in one of those field initializers instead — check those
-        // constructors next.
         // First launch (no settings.json yet) — seed Language/Theme from the
         // OS instead of the hardcoded AppSettings record defaults ("en" /
         // "Dark"). SettingsService.Load(...) only applies the override to
@@ -83,6 +75,12 @@ public partial class MainViewModel : INotifyPropertyChanged, IDisposable
 
         Loc.Load(Settings.Current.Language);
         Host = Settings.Current.LastHost;
+        if (Enum.TryParse<VideoCodec>(Settings.Current.LastCodec, out var savedCodec))
+            _currentCodec = savedCodec;
+        if (Enum.TryParse<StreamQuality>(Settings.Current.LastQuality, out var savedQuality))
+            _currentQuality = savedQuality;
+        if (Enum.TryParse<StreamResolution>(Settings.Current.LastResolution, out var savedResolution))
+            _currentResolution = savedResolution;
         bool isDark = Settings.Current.Theme != "Light";
         if (Avalonia.Application.Current is not null)
             Avalonia.Application.Current.RequestedThemeVariant =
@@ -113,14 +111,16 @@ public partial class MainViewModel : INotifyPropertyChanged, IDisposable
         _mdns.ManualScanCompleted += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => IsScanning = false);
         _mdns.RequeryStarted += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => AutoDiscoveryPulsed?.Invoke());
 
-        // Start() now begins real mDNS listening (Makaretu.Dns) — devices
-        // already on the network announce themselves and show up on their
-        // own, no explicit query needed. ScanMdns() below just sends an
-        // extra query burst as a nudge for anything that missed the window
-        // before we started listening; the scan-button UX is unchanged.
-        _mdns.Start();
+        // Start() begins mDNS listening (Makaretu.Dns) and enumerates network
+        // interfaces / opens multicast sockets — run off the UI thread so slow
+        // virtual adapters never delay window creation.
         IsAutoDiscovering = true; // background listening is now live — drives the auto-discover-pulse animation
-        ScanMdns();
+        IsScanning = true;
+        _ = Task.Run(() =>
+        {
+            _mdns.Start();
+            _mdns.Refresh();
+        });
 
         // USB discovery — same DiscoveredDevices list as mDNS for now (UI/UX
         // separation between USB and Wi-Fi devices can come later).
@@ -219,20 +219,18 @@ public partial class MainViewModel : INotifyPropertyChanged, IDisposable
             }
         };
 
-        // Decoder outputs BGRA frames → UI + VCam
-        _h264Decoder.BgraFrameReceived += (bgra, w, h) =>
+        // Decoder outputs BGRA frames → optional blur → UI + VCam
+        void OnDecoderFrame(byte[] bgra, int w, int h)
         {
+            if (IsStreamBlurred)
+                Helpers.FrameBlurHelper.ApplyInPlace(bgra, w, h);
             BgraFrameReceived?.Invoke(bgra, w, h, Rotation);
             if (IsVCamActive)
                 VCam.PushFrame(bgra, w, h, Rotation);
-        };
-        _h265Decoder.BgraFrameReceived += (bgra, w, h) =>
-        {
-            BgraFrameReceived?.Invoke(bgra, w, h, Rotation);
-            //Console.WriteLine($"[DEBUG] BGRA frame {w}x{h}, IsVCamActive={IsVCamActive}");
-            if (IsVCamActive)
-                VCam.PushFrame(bgra, w, h, Rotation);
-        };
+        }
+
+        _h264Decoder.BgraFrameReceived += OnDecoderFrame;
+        _h265Decoder.BgraFrameReceived += OnDecoderFrame;
 
         // Decoder init failures (e.g. avcodec_open2 fails for H.264/H.265) —
         // only the active codec's decoder ever runs, so this can't double-fire.
@@ -256,7 +254,7 @@ public partial class MainViewModel : INotifyPropertyChanged, IDisposable
     // defaults AppSettings already had ("en" / dark), so first-run behavior
     // never throws or regresses to something worse than before this existed.
 
-    // Only "en"/"uk" are supported today (see LocalizationService) — anything
+    // Only "en"/"es"/"uk" are supported today (see LocalizationService) — anything
     // else (system in French, German, etc.) falls back to "en" rather than
     // silently loading a language file that doesn't exist.
     private static string DetectSystemLanguage()
@@ -264,7 +262,9 @@ public partial class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             string twoLetter = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-            return twoLetter.Equals("uk", StringComparison.OrdinalIgnoreCase) ? "uk" : "en";
+            if (twoLetter.Equals("uk", StringComparison.OrdinalIgnoreCase)) return "uk";
+            if (twoLetter.Equals("es", StringComparison.OrdinalIgnoreCase)) return "es";
+            return "en";
         }
         catch
         {

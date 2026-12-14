@@ -61,10 +61,7 @@ public partial class PreviewArea : UserControl
         _vm.PropertyChanged += OnVmPropertyChanged;
 
         NoSignalPanel.IsVisible = true;
-        NoSignalPanel.Classes.Add("shown"); // no animated entrance here — window itself
-                                             // is still Opacity=0 at this point (see
-                                             // MainWindow.axaml's Window.Transitions comment),
-                                             // so there's nothing visible yet to animate from
+        UpdateIdleGlowState();
 
         ApplyPreviewPausedVisualState(); // sets initial icon/label/tooltip text (not paused yet)
         UpdateFpsCapBadge(); // reflects whatever LimitPreviewFps was loaded from settings.json
@@ -76,7 +73,9 @@ public partial class PreviewArea : UserControl
     // on demand (_vm.IsStreaming etc).
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.LimitPreviewFps))
+        if (e.PropertyName == nameof(MainViewModel.IsStreaming))
+            UpdateIdleGlowState();
+        else if (e.PropertyName == nameof(MainViewModel.LimitPreviewFps))
             UpdateFpsCapBadge();
         else if (e.PropertyName == nameof(MainViewModel.AmbientFillEnabled) && _vm?.AmbientFillEnabled != true)
         {
@@ -94,7 +93,10 @@ public partial class PreviewArea : UserControl
     private void UpdateFpsCapBadge() => FpsCapBadge.IsVisible = _vm is { LimitPreviewFps: true };
 
     // ── FPS ──────────────────────────────────────────────────────────────────
-    public void UpdateFps(int fps) => FpsLabel.Text = fps.ToString();
+    public void UpdateFps(int fps) =>
+        FpsLabel.Text = (_vm is { IsStreaming: true } && !_placeholderActive)
+            ? fps.ToString()
+            : "—";
 
     // Counts frames that actually made it to the UI hand-off (i.e. survived
     // the PreviewRenderingEnabled gate and, when LimitPreviewFps is on, the
@@ -399,6 +401,12 @@ public partial class PreviewArea : UserControl
                     bmp.CopyPixels(new PixelRect(0, 0, w, h),
                         fb.Address, fb.RowBytes * h, fb.RowBytes);
                     Marshal.Copy(fb.Address, bgra, 0, bgra.Length);
+
+                    if (_vm.IsStreamBlurred)
+                    {
+                        Helpers.FrameBlurHelper.ApplyInPlace(bgra, w, h);
+                        Marshal.Copy(bgra, 0, fb.Address, bgra.Length);
+                    }
                 }
 
                 // Decode-latency diagnostic: network-arrival -> decoded-frame-ready,
@@ -540,6 +548,22 @@ public partial class PreviewArea : UserControl
         if (ShouldUpdateAmbientFill())
             ambient = SampleEdgeColors(bgra, width, height);
 
+        // Copy bgra into a dedicated WriteableBitmap synchronously on the decoder thread
+        // before returning, because VideoDecoder reuses its outBuf for the next frame.
+        // Copying inside Dispatcher.UIThread.Post would race with outBuf overwrites if the
+        // UI thread stalls (e.g. while dragging the window), leaking unblurred/torn frames.
+        var bmp = new WriteableBitmap(
+            new PixelSize(width, height),
+            new Vector(96, 96),
+            Avalonia.Platform.PixelFormat.Bgra8888,
+            Avalonia.Platform.AlphaFormat.Opaque);
+
+        using (var fb = bmp.Lock())
+        {
+            int copyLen = Math.Min(bgra.Length, fb.RowBytes * height);
+            Marshal.Copy(bgra, 0, fb.Address, copyLen);
+        }
+
         Dispatcher.UIThread.Post(() =>
         {
             try
@@ -554,18 +578,6 @@ public partial class PreviewArea : UserControl
                     oldBitmap.Dispose();
                 }
 
-                var bmp = new WriteableBitmap(
-                    new PixelSize(width, height),
-                    new Vector(96, 96),
-                    Avalonia.Platform.PixelFormat.Bgra8888,
-                    Avalonia.Platform.AlphaFormat.Opaque);
-
-                using (var fb = bmp.Lock())
-                {
-                    int copyLen = Math.Min(bgra.Length, fb.RowBytes * height);
-                    Marshal.Copy(bgra, 0, fb.Address, copyLen);
-                }
-
                 var old = VideoImage.Source as WriteableBitmap;
                 VideoImage.Source = bmp;
                 if (!_placeholderActive)
@@ -575,7 +587,10 @@ public partial class PreviewArea : UserControl
                 old?.Dispose();
                 UpdateResolutionLabel(width, height);
             }
-            catch { }
+            catch
+            {
+                bmp.Dispose();
+            }
             finally
             {
                 Interlocked.Exchange(ref _bgraPending, 0);
@@ -648,12 +663,13 @@ public partial class PreviewArea : UserControl
         var cts = new CancellationTokenSource();
         _coldStartBlurCts = cts;
 
+        VideoImage.Opacity = 0;
         ColdStartBlurOverlay.Opacity = 1;
         ColdStartBlurOverlay.IsVisible = true;
         if (ColdStartBlurOverlay.RenderTransform is ScaleTransform coldStartScale)
         {
-            coldStartScale.ScaleX = 1.05;
-            coldStartScale.ScaleY = 1.05;
+            coldStartScale.ScaleX = 1.08;
+            coldStartScale.ScaleY = 1.08;
         }
         BlurDimScrim.IsVisible = true;
         BlurDimScrim.Opacity = 1;
@@ -672,6 +688,7 @@ public partial class PreviewArea : UserControl
             return; // superseded by a newer start/stop — that call owns the overlay now
         }
 
+        VideoImage.Opacity = 1;
         ColdStartBlurOverlay.Opacity = 0; // animated by the DoubleTransition in XAML
         if (ColdStartBlurOverlay.RenderTransform is ScaleTransform coldStartScaleOut)
         {
@@ -687,26 +704,39 @@ public partial class PreviewArea : UserControl
         }
     }
 
-    // "Paused" state: user explicitly stopped the stream while the device is
-    // still connected. Unlike the cold-start mask, this has no auto-fade —
-    // it stays until a new stream actually starts producing frames again.
+    // Stopped / disconnected state: clear the last frame from the preview
+    // and return cleanly to the Idle placeholder (NoSignalPanel + IdleGlowOverlay).
     private void ShowStoppedPlaceholder()
     {
         _coldStartBlurCts?.Cancel(); // any pending cold-start fade-out no longer applies
         _placeholderActive = true;
 
+        ColdStartBlurOverlay.IsVisible = false;
         ColdStartBlurOverlay.Opacity = 1;
-        ColdStartBlurOverlay.IsVisible = true;
         if (ColdStartBlurOverlay.RenderTransform is ScaleTransform stoppedScale)
         {
-            stoppedScale.ScaleX = 1.05;
-            stoppedScale.ScaleY = 1.05;
+            stoppedScale.ScaleX = 1;
+            stoppedScale.ScaleY = 1;
         }
-        BlurDimScrim.IsVisible = true;
-        BlurDimScrim.Opacity = 1;
+        BlurDimScrim.IsVisible = false;
+        BlurDimScrim.Opacity = 0;
+
+        if (VideoImage.Source is IDisposable oldSource)
+        {
+            VideoImage.Source = null;
+            oldSource.Dispose();
+        }
+        else
+        {
+            VideoImage.Source = null;
+        }
+        VideoImage.Opacity = 1;
+
+        _lastResW = _lastResH = 0;
+        ResolutionLabel.Text = "—";
+        FpsLabel.Text = "—";
+
         ShowPreviewStateCard(NoSignalPanel);
-        // Fully covered by ColdStartBlurOverlay now — stop compositing it and
-        // let the next real stream start re-show it via UpdateAmbientFill.
         AmbientTopBar.IsVisible = false;
         AmbientBottomBar.IsVisible = false;
         // "Stream stopped" and "rendering manually paused" are different states —
@@ -717,6 +747,7 @@ public partial class PreviewArea : UserControl
     private void HideStoppedPlaceholder()
     {
         _placeholderActive = false;
+        VideoImage.Opacity = 1;
         ColdStartBlurOverlay.IsVisible = false;
         ColdStartBlurOverlay.Opacity = 1;
         if (ColdStartBlurOverlay.RenderTransform is ScaleTransform hideScale)
@@ -736,10 +767,37 @@ public partial class PreviewArea : UserControl
     // THEN add "shown" on the next render pass) is required — flipping both
     // in the same call means the card starts already in its final state with
     // nothing for the Transition to animate from.
+    private void UpdateIdleGlowState()
+    {
+        bool idle = _vm is not { IsStreaming: true };
+        IdleGlowOverlay.IsVisible = idle;
+        IdleGlowOverlay.Opacity = idle ? 1 : 0;
+        if (!idle)
+            IdleGlowOverlay.Classes.Remove("idle-aura");
+        else if (NoSignalPanel.Classes.Contains("shown") && !IdleGlowOverlay.Classes.Contains("idle-aura"))
+            IdleGlowOverlay.Classes.Add("idle-aura");
+    }
+
+    public async void PlayEntranceAnimation()
+    {
+        if (NoSignalPanel.IsVisible && !NoSignalPanel.Classes.Contains("shown"))
+            ShowPreviewStateCard(NoSignalPanel);
+
+        // Start the continuous 12s aura drift only after the 0.85s entrance
+        // cascade completes so it doesn't compete for frame budget at startup.
+        await Task.Delay(900);
+        if (_vm is not { IsStreaming: true } && !IdleGlowOverlay.Classes.Contains("idle-aura"))
+            IdleGlowOverlay.Classes.Add("idle-aura");
+    }
+
     private void ShowPreviewStateCard(Border card)
     {
         card.IsVisible = true;
-        Dispatcher.UIThread.Post(() => card.Classes.Add("shown"), DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!card.Classes.Contains("shown"))
+                card.Classes.Add("shown");
+        }, DispatcherPriority.Background);
     }
 
     private async void HidePreviewStateCard(Border card)
@@ -789,6 +847,20 @@ public partial class PreviewArea : UserControl
     [UsedImplicitly]
     private void PausePreviewButton_Click(object? sender, RoutedEventArgs e)
         => SetManualPreviewPaused(!_manualPreviewPaused);
+
+    private void BlurStreamButton_Click(object? sender, RoutedEventArgs e)
+    {
+        _vm?.ToggleStreamBlur();
+        TriggerBlurStreamWobble();
+    }
+
+    private async void TriggerBlurStreamWobble()
+    {
+        BlurStreamIcon.Classes.Remove("spin");
+        BlurStreamIcon.Classes.Add("spin");
+        await Task.Delay(220);
+        BlurStreamIcon.Classes.Remove("spin");
+    }
 
     private void SetManualPreviewPaused(bool paused)
     {
@@ -858,12 +930,13 @@ public partial class PreviewArea : UserControl
         {
             if (showPausedIndicator)
             {
+                VideoImage.Opacity = 0;
                 ColdStartBlurOverlay.Opacity = 1;
                 ColdStartBlurOverlay.IsVisible = true;
                 if (ColdStartBlurOverlay.RenderTransform is ScaleTransform pausedScale)
                 {
-                    pausedScale.ScaleX = 1.05;
-                    pausedScale.ScaleY = 1.05;
+                    pausedScale.ScaleX = 1.08;
+                    pausedScale.ScaleY = 1.08;
                 }
                 BlurDimScrim.IsVisible = true;
                 BlurDimScrim.Opacity = 1;
@@ -873,6 +946,7 @@ public partial class PreviewArea : UserControl
             }
             else
             {
+                VideoImage.Opacity = 1;
                 ColdStartBlurOverlay.Opacity = 0;
                 if (ColdStartBlurOverlay.RenderTransform is ScaleTransform unpausedScale)
                 {

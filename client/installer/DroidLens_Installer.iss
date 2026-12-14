@@ -4,7 +4,7 @@
 ; ==============================================================================
 
 #define MyAppName "DroidLens"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "DroidLens"
 #define MyAppURL "https://github.com/Sfix0/DroidLens"
 #define MyAppExeName "DroidLens.exe"

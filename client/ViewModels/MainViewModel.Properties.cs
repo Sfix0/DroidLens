@@ -353,6 +353,15 @@ public partial class MainViewModel
         private set { _isBlackScreen = value; OnPropertyChanged(); }
     }
 
+    private volatile bool _isStreamBlurred;
+    public bool IsStreamBlurred
+    {
+        get => _isStreamBlurred;
+        private set { _isStreamBlurred = value; OnPropertyChanged(); }
+    }
+
+    public void ToggleStreamBlur() => IsStreamBlurred = !IsStreamBlurred;
+
     private double _decodeLatencyMs = -1;
     public double DecodeLatencyMs
     {

@@ -211,13 +211,11 @@
         <Setter Property="BoxShadow"       Value="0 12 32 0 #4D000000"/>
         <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
         <Setter Property="Opacity"         Value="0"/>
-        <Setter Property="RenderTransform">
-            <ScaleTransform ScaleX="0.94" ScaleY="0.94"/>
-        </Setter>
+        <Setter Property="RenderTransform" Value="scale(0.96)"/>
         <Setter Property="Transitions">
             <Transitions>
                 <DoubleTransition Property="Opacity" Duration="0:0:0.3" Easing="CubicEaseOut"/>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.35" Easing="CubicEaseOut"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut"/>
             </Transitions>
         </Setter>
     </Style>
@@ -225,12 +223,40 @@
          card is actually in the visual tree and can be measured/rendered),
          then this class flips Opacity/RenderTransform to their resting
          values so the Transitions above animate the entrance. Removing the
-         class (before setting IsVisible=False) plays the same transition in
-         reverse for the exit. -->
+         class (before setting IsVisible=False) plays the base transition in
+         reverse for a snappy exit. -->
     <Style Selector="Border.preview-state-card.shown">
         <Setter Property="Opacity" Value="1"/>
-        <Setter Property="RenderTransform">
-            <ScaleTransform ScaleX="1" ScaleY="1"/>
+        <Setter Property="RenderTransform" Value="scale(1)"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.6" Delay="0:0:0.25" Easing="0.2,0.8,0.2,1"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.6" Delay="0:0:0.25" Easing="0.2,0.8,0.2,1"/>
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <!-- Icon badge inside preview-state-card — pops in slightly after the card
+         (0.5s ease-out after 0.55s delay, matching the demo's #icon pop). -->
+    <Style Selector="Border.preview-state-icon">
+        <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="RenderTransform" Value="scale(0.8)"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="CubicEaseOut"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.preview-state-card.shown Border.preview-state-icon">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="RenderTransform" Value="scale(1)"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.5" Delay="0:0:0.55" Easing="CubicEaseOut"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.5" Delay="0:0:0.55" Easing="CubicEaseOut"/>
+            </Transitions>
         </Setter>
     </Style>
 
