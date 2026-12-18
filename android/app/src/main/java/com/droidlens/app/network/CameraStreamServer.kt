@@ -44,6 +44,7 @@ class CameraStreamServer(private val port: Int = 7878) {
     private fun handleClient(socket: Socket) {
         var out: OutputStream? = null
         try {
+            socket.tcpNoDelay = true
             logD("DroidLens") { "handleClient start" }
             out = socket.getOutputStream()
             out.write(
@@ -73,14 +74,13 @@ class CameraStreamServer(private val port: Int = 7878) {
         val frame = ("--frame\r\n" +
                 "Content-Type: image/jpeg\r\n" +
                 "Content-Length: ${jpegBytes.size}\r\n\r\n").toByteArray()
-        val footer = "\r\n".toByteArray()
         val dead = mutableListOf<OutputStream>()
         clients.forEach { out ->
             try {
                 synchronized(out) {
                     out.write(frame)
                     out.write(jpegBytes)
-                    out.write(footer)
+                    out.write(FOOTER_BYTES)
                     out.flush()
                 }
             } catch (_: Exception) {
@@ -98,5 +98,9 @@ class CameraStreamServer(private val port: Int = 7878) {
         serverThread?.interrupt()
         serverThread = null
         logD("DroidLens") { "Server stopped" }
+    }
+
+    private companion object {
+        val FOOTER_BYTES = "\r\n".toByteArray()
     }
 }

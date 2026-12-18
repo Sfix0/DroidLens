@@ -6,7 +6,6 @@ import com.droidlens.app.logE
 import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
-import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 
 // Generic length-prefixed NAL broadcaster, used for both H264 (port 7880) and
@@ -34,6 +33,8 @@ class VideoStreamServer(
     @Volatile private var running = false
     @Volatile private var lastConfigPacket: ByteArray? = null
     private var serverThread: Thread? = null
+    private val sendLock = Any()
+    private var sendBuf = ByteArray(0)
 
     private val tag = "VideoStreamServer[${codecType.label}]"
 
@@ -64,6 +65,7 @@ class VideoStreamServer(
     private fun handleClient(socket: Socket) {
         var out: OutputStream? = null
         try {
+            socket.tcpNoDelay = true
             out = socket.getOutputStream()
             // No longer replay lastConfigPacket here — it's a keyframe from a
             // GOP the encoder has already moved past. The client is parked in
@@ -116,49 +118,59 @@ class VideoStreamServer(
             lastConfigPacket = nalBytes.copyOf()
         }
 
-        val header = ByteBuffer.allocate(4)
-            .putInt(nalBytes.size)
-            .array()
+        val hasPending = isKeyframePacket && pendingClients.isNotEmpty()
+        if (!hasPending && clients.isEmpty()) return
 
-        // Promote pending (newly-joined) clients on a keyframe: this is the
-        // first packet that's actually safe for them to start decoding from,
-        // since it's the real start of a GOP rather than a replayed one.
-        // Non-keyframe packets are never sent to pending clients — sending a
-        // P-frame before a client has seen its own session's keyframe is
-        // exactly the bug this fixes.
-        if (isKeyframePacket && pendingClients.isNotEmpty()) {
-            val promoted = mutableListOf<OutputStream>()
-            pendingClients.forEach { out ->
+        val totalLen = 4 + nalBytes.size
+        synchronized(sendLock) {
+            if (sendBuf.size < totalLen) {
+                sendBuf = ByteArray(totalLen)
+            }
+            val size = nalBytes.size
+            sendBuf[0] = (size ushr 24).toByte()
+            sendBuf[1] = (size ushr 16).toByte()
+            sendBuf[2] = (size ushr 8).toByte()
+            sendBuf[3] = size.toByte()
+            System.arraycopy(nalBytes, 0, sendBuf, 4, size)
+
+            // Promote pending (newly-joined) clients on a keyframe: this is the
+            // first packet that's actually safe for them to start decoding from,
+            // since it's the real start of a GOP rather than a replayed one.
+            // Non-keyframe packets are never sent to pending clients — sending a
+            // P-frame before a client has seen its own session's keyframe is
+            // exactly the bug this fixes.
+            if (hasPending) {
+                val promoted = mutableListOf<OutputStream>()
+                pendingClients.forEach { out ->
+                    try {
+                        synchronized(out) {
+                            out.write(sendBuf, 0, totalLen)
+                            out.flush()
+                        }
+                        promoted.add(out)
+                    } catch (_: Exception) {
+                        // dead socket — drop it, don't promote
+                    }
+                }
+                pendingClients.removeAll(promoted.toSet())
+                clients.addAll(promoted)
+                if (promoted.isNotEmpty()) logD(tag) { "promoted ${promoted.size} pending client(s) on fresh keyframe" }
+            }
+
+            if (clients.isEmpty()) return
+            val dead = mutableListOf<OutputStream>()
+            clients.forEach { out ->
                 try {
                     synchronized(out) {
-                        out.write(header)
-                        out.write(nalBytes)
+                        out.write(sendBuf, 0, totalLen)
                         out.flush()
                     }
-                    promoted.add(out)
                 } catch (_: Exception) {
-                    // dead socket — drop it, don't promote
+                    dead.add(out)
                 }
             }
-            pendingClients.removeAll(promoted.toSet())
-            clients.addAll(promoted)
-            if (promoted.isNotEmpty()) logD(tag) { "promoted ${promoted.size} pending client(s) on fresh keyframe" }
+            if (dead.isNotEmpty()) clients.removeAll(dead.toSet())
         }
-
-        if (clients.isEmpty()) return
-        val dead = mutableListOf<OutputStream>()
-        clients.forEach { out ->
-            try {
-                synchronized(out) {
-                    out.write(header)
-                    out.write(nalBytes)
-                    out.flush()
-                }
-            } catch (_: Exception) {
-                dead.add(out)
-            }
-        }
-        if (dead.isNotEmpty()) clients.removeAll(dead.toSet())
     }
 
     fun stop() {

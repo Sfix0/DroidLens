@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.droidlens.app.BuildConfig
 import com.droidlens.app.R
 import androidx.compose.runtime.LaunchedEffect
 
@@ -271,7 +272,7 @@ private fun AboutDialogCard(
 @Composable
 private fun VersionChip() {
     Text(
-        text = stringResource(R.string.about_version),
+        text = "v${BuildConfig.VERSION_NAME}",
         fontSize = 11.sp,
         fontWeight = FontWeight.Normal,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
